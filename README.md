@@ -1,88 +1,135 @@
-# UiUi
+# Britney Glass
 
-![UiUi controls with Liquid Glass lenses lifted on the tab bar, switch, and slider](Documentation/Images/UiUi.webp)
+A cross-platform Liquid Glass UI framework by Britney Studio.
 
-**UiUi** is a UIKit-style cross-platform C++20 UI framework in namespace `uiui`, bringing UIKit's programming model, interaction feel, and visual craft to **iOS, macOS, Android, and the Web**.
+Britney Glass is a modern C++20 UI framework focused on bringing expressive, fluid, and highly interactive Liquid Glass interfaces to multiple platforms.
 
-Designed around UIKit's familiar architecture — views, view controllers, responder chains, gesture arbitration, spring-driven animations, Dynamic Type, trait propagation, and glass/vibrancy materials — UiUi pairs directly with [IPR](https://github.com/ktiays/IPR) for layer-tree GPU rendering (Metal, Vulkan, WebGPU, and WebGL 2) with no intermediate rendering abstraction:
+Built around a UIKit-inspired programming model, Britney Glass combines carefully crafted visual components, dynamic glass materials, responsive interactions, and GPU-accelerated rendering.
 
-- **UIKit-shaped hierarchy & navigation**: `View`, `Window`, `WindowScene`, `ViewController`, `NavigationController`, `SplitViewController`, `SheetPresentationController`, `AlertController`, and `CollectionView` (flow, compositional, list, and diffable data sources).
-- **Native-feeling controls & materials**: `Button`, `Switch`, `Slider`, `Stepper`, `SegmentedControl`, `TabBar`, `PageControl`, `PickerView`, `ScrollView`, `ContextMenuInteraction`, `PointerInteraction`, `FlexInteraction`, `LiquidLens`, and `VisualEffectView` (blur, vibrancy, and glass effects).
-- **Fluid motion & gesture arbitration**: UIKit-style multi-touch and pointer routing, gesture recognizer failure dependencies and exclusions, in-process spring animations, and rubber-band scroll physics.
-- **Cross-platform hosts & gallery**: ships with `KitGallery` running the same C++ UI across AppKit (macOS), UIKit (iOS), Android (Vulkan), and WebAssembly (WebGPU / WebGL 2).
+The project is developed and maintained by Britney Studio.
 
-## Dependencies and quick start
+Features
 
-UiUi depends on [IPR](https://github.com/ktiays/IPR) for layer-tree rendering. You only need to clone UiUi — the build fetches IPR automatically into the git-ignored `External/IPR` directory on first configure:
+* Liquid Glass Materials — translucent surfaces, dynamic blur, vibrancy, and layered glass effects.
+* Liquid Lenses — interactive glass lenses with fluid magnification and responsive movement.
+* Modern UI Controls — buttons, switches, sliders, steppers, segmented controls, tab bars, and more.
+* Fluid Animations — spring-based animations, smooth transitions, and natural interaction physics.
+* Advanced Gesture Handling — multi-touch input, gesture recognition, pointer interactions, and event arbitration.
+* Dynamic Appearance — light and dark appearances, dynamic colors, and adaptive interface traits.
+* Cross-Platform Architecture — designed for iOS, macOS, Android, and WebAssembly.
 
-```sh
-git clone https://github.com/ktiays/UiUi.git
-cd UiUi
-cmake -S . -B .build/debug -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=OFF -DUIUI_BUILD_APPKIT=OFF
+Rendering Technology
+
+Britney Glass uses a GPU-oriented rendering architecture powered by IPR.
+
+Supported rendering backends include:
+
+Backend	Technology
+Apple platforms	Metal
+Android	Vulkan
+Web	WebGPU
+Web fallback	WebGL 2
+
+The rendering pipeline operates directly on a layer-based architecture, minimizing unnecessary intermediate abstractions.
+
+Architecture
+
+Britney Glass follows a UIKit-inspired component architecture.
+
+Core components include:
+
+* View and Window hierarchy
+* View Controllers and Navigation Controllers
+* Gesture Recognizers and Responder Chains
+* Native-style UI Controls
+* Visual Effect and Glass Materials
+* Spring Animation System
+* Dynamic Traits and Appearance Management
+* Layer-based GPU Rendering
+
+Dependencies
+
+Britney Glass uses IPR as its rendering engine.
+
+IPR is automatically fetched during the initial configuration when it is not already available locally.
+
+The dependency is stored in:
+
+External/IPR
+
+For more information about the rendering architecture and dependency configuration, see the IPR documentation.
+
+Building
+
+Requirements
+
+* C++20 compatible compiler
+* CMake
+* Platform-specific development tools
+* Git
+
+Debug Build
+
+cmake -S . -B .build/debug \
+  -DCMAKE_BUILD_TYPE=Debug \
+  -DBUILD_TESTING=OFF \
+  -DUIUI_BUILD_APPKIT=OFF
 cmake --build .build/debug
-ctest --test-dir .build/debug --output-on-failure
-```
 
-Release build and tests:
+Release Build
 
-```sh
-cmake -S . -B .build/release -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DUIUI_BUILD_APPKIT=OFF
+cmake -S . -B .build/release \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DBUILD_TESTING=OFF \
+  -DUIUI_BUILD_APPKIT=OFF
 cmake --build .build/release
-ctest --test-dir .build/release --output-on-failure
-```
 
-### Managing the IPR dependency
+Platform Support
 
-- **Automatic fetch (default)**: CMake, Xcode (`KitGallery.xcodeproj`), Android Gradle, and `script/web/build.py` all look for IPR at `External/IPR` and invoke `script/fetch_ipr.py` automatically when it is absent (shallow clone of `https://github.com/ktiays/IPR.git`, branch `main`).
-- **Manual fetch or update**:
-  ```sh
-  python3 script/fetch_ipr.py            # fetch External/IPR if missing
-  python3 script/fetch_ipr.py --update   # update External/IPR to latest ref
-  ```
-- **Pinning a branch, tag, or commit**: pass `-DUIUI_IPR_GIT_TAG=<ref>` (or set `UIUI_IPR_GIT_TAG`) and optionally `-DUIUI_IPR_GIT_REPOSITORY=<url>`.
-- **Using an existing local IPR checkout** (for dual-repo development or offline builds): pass `-DUIUI_IPR_SOURCE_DIR=/path/to/IPR` to CMake, or set the `UIUI_IPR_SOURCE_DIR` environment variable / Xcode build setting / `--ipr` flag. Pass `-DUIUI_FETCH_IPR=OFF` (or `--no-fetch` for Web) to disable automatic network fetching.
-- **Embedding UiUi in a parent CMake project**: add UiUi with `add_subdirectory` and link `UiUi::UiUi`; if your project already defines an `IPRCore` target, UiUi reuses it without fetching another copy.
+Platform	Rendering
+iOS	Metal
+macOS	Metal
+Android	Vulkan
+WebAssembly	WebGPU / WebGL 2
 
-### Build options
+Project Structure
 
-- `BUILD_TESTING` controls IPR tests; `UIUI_BUILD_TESTS` controls UiUi tests.
-- `UIUI_BUILD_SYSTEM_RESOURCES` defaults to `OFF`. When `OFF`, `Image::systemNamed` returns null and icons fall back to text. To bundle your own vector symbol outlines into `UiUi.resources`, pass `-DUIUI_BUILD_SYSTEM_RESOURCES=ON -DUIUI_SYSTEM_SYMBOLS_DIR=<path>` (see [Documentation/SystemSymbols.md](Documentation/SystemSymbols.md) for format and licensing guidance).
-- To generate a `compile_commands.json` database for `clangd` on macOS:
-  ```sh
-  cmake -S . -B .build/macos -DCMAKE_BUILD_TYPE=Debug -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 \
-      -DBUILD_TESTING=OFF -DUIUI_BUILD_APPKIT=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-  ```
+BritneyGlass/
+├── include/
+│   └── UiUi/
+├── Source/
+├── External/
+│   └── IPR/
+├── KitGallery/
+│   ├── Darwin/
+│   ├── Android/
+│   └── Web/
+├── Documentation/
+├── script/
+├── LICENSE
+└── README.md
 
-## Architecture and ownership
+Development
 
-Public headers live under `include/UiUi/` with matching component directories under `Source/`; each view component keeps its private helpers isolated in its directory.
+Britney Glass is developed by Britney Studio with a focus on visual quality, rendering performance, interaction design, and cross-platform consistency.
 
-- **Ownership & threading**: Construct views and controls with `std::make_shared`. Views strongly own their subviews and backing IPR layers with weak parent references. All UI, layout, layer, and event operations run serially on the owning UI thread.
-- **Layout**: UiUi uses direct frame-based layout (`layoutSubviews` and `sizeThatFits`) rather than Auto Layout. Bounds changes invalidate layout and request an IPR redraw.
-- **Rendering boundary**: UiUi owns views, controls, traits, gestures, and in-process animations, committing each frame's values directly to IPR layers. See [IPR's architecture overview](https://github.com/ktiays/IPR/blob/main/Documentation/Architecture.md) for the rendering pipeline.
-- **Colors & traits**: `Color` supports fixed values and dynamic colors resolved against a `TraitCollection` (including light/dark mode and high contrast), propagating automatically from `WindowScene` down through windows, view controllers, and views.
-- **Events & gestures**: `WindowScene` manages multi-window hit testing, responder chains, touches, hover, scroll, transform, key events, and gesture recognizer arbitration (failure dependencies, exclusions, delayed delivery, and cancellation). Call `BehaviorSettings::setDesktopInteractionEnabled(true)` to opt into desktop interaction adaptations.
-- **Animations**: `uiui::Spring` (`include/UiUi/Animation/Spring.h`, adapted from [Respring](https://github.com/ktiays/Respring)) drives spring animations, `FlexInteraction`, lens motion, and view/controller transitions on each display frame.
+The project aims to provide a flexible foundation for modern interfaces featuring Liquid Glass materials and fluid animations.
 
-```cpp
-uiui::Spring spring = uiui::Spring::fromSettlingDuration(0.5, 0.8);
-double position = 0;
-double velocity = 0;
-spring.update(position, velocity, 100, 1.0 / 60.0);
-```
+Credits
 
-## Platform hosts and KitGallery
+Britney Glass is derived from the original UiUi project by ktiays.
 
-`KitGallery` is the cross-platform component gallery exercising the full UiUi catalog:
+The original implementation and applicable third-party components retain their respective copyright notices and licenses.
 
-- **macOS & iOS**: Open [`KitGallery/Darwin/KitGallery.xcodeproj`](KitGallery/Darwin/KitGallery.xcodeproj), select **KitGallery** (macOS) or **KitGalleryIOS** (iPhone / iPad), and run (**⌘R**). Or build and launch on macOS with `./script/build_and_run.sh`. See [KitGallery/README.md](KitGallery/README.md).
-- **Web (WebGPU & WebGL 2)**: Build, serve, and watch the WebAssembly gallery with `./script/run_web.sh` (or `./script/build_and_run.sh --web`). See [KitGallery/Web/README.md](KitGallery/Web/README.md).
-- **Android (Vulkan)**: Build and install the Vulkan-backed Android gallery from `KitGallery/Android/`. See [KitGallery/Android/README.md](KitGallery/Android/README.md).
+See THIRD_PARTY_NOTICES.md for additional information.
 
-## Third-party components
+License
 
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party license notices (Respring, IPR, `stb_image`, and vector symbol licensing notes).
+Britney Glass is distributed under the MIT License.
 
-## License
+See LICENSE for details.
 
-UiUi is released under the [MIT License](LICENSE).
+⸻
+
+Britney Studio
+Designing the next generation of interactive interfaces.
