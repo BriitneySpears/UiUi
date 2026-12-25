@@ -170,7 +170,7 @@ BACKEND_ARTIFACTS = {
 }
 
 
-def is_configured(build, build_type, ipr, toolchain, backend="webgpu", root=ROOT):
+def is_configured(build, build_type, ipr, toolchain, backend="webgpu", root=ROOT, symbols_dir=None):
     cache_path = build / "CMakeCache.txt"
     if not cache_path.is_file():
         return False
@@ -189,6 +189,13 @@ def is_configured(build, build_type, ipr, toolchain, backend="webgpu", root=ROOT
     else:
         if cache.get("IPR_WEBGPU") != "ON" or cache.get("IPR_WEBGL") == "ON":
             return False
+    if symbols_dir is not None:
+        if cache.get("UIUI_BUILD_SYSTEM_RESOURCES") != "ON" or not same_path(
+            cache.get("UIUI_SYSTEM_SYMBOLS_DIR"), symbols_dir
+        ):
+            return False
+    elif cache.get("UIUI_BUILD_SYSTEM_RESOURCES") == "ON":
+        return False
     node_executable = cache.get("NODE_JS_EXECUTABLE")
     if node_executable and not Path(node_executable).is_file():
         return False
@@ -337,10 +344,14 @@ def stage_distribution(build, dist_dir):
     print(f"Staged {dist_dir}", flush=True)
 
 
-def build_gallery(build, ipr, environment, debug=False, reconfigure=False, backend="webgpu", root=ROOT, runner=run):
+def build_gallery(
+    build, ipr, environment, debug=False, reconfigure=False, backend="webgpu", root=ROOT, runner=run, symbols_dir=None
+):
     build_type = "Debug" if debug else "Release"
     toolchain = ipr / "External/emsdk/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
-    if reconfigure or not is_configured(build, build_type, ipr, toolchain, backend=backend, root=root):
+    if reconfigure or not is_configured(
+        build, build_type, ipr, toolchain, backend=backend, root=root, symbols_dir=symbols_dir
+    ):
         clear_stale_cache_if_incompatible(build, toolchain, root=root)
         configure = [
             "cmake", "-S", root, "-B", build,
@@ -353,6 +364,11 @@ def build_gallery(build, ipr, environment, debug=False, reconfigure=False, backe
             "-DUIUI_BUILD_TESTS=OFF",
             "-DUIUI_BUILD_WEB=ON",
         ]
+        if symbols_dir is not None:
+            configure.extend([
+                "-DUIUI_BUILD_SYSTEM_RESOURCES=ON",
+                f"-DUIUI_SYSTEM_SYMBOLS_DIR={symbols_dir}",
+            ])
         if shutil.which("ninja") and not (build / "CMakeCache.txt").exists():
             configure[5:5] = ["-G", "Ninja"]
         if runner(configure, environment) != 0:
@@ -727,6 +743,11 @@ def parse_arguments(argv=None):
     )
     parser.add_argument("--port", type=int, default=default_port, help="the port --serve listens on (default 8780)")
     parser.add_argument("--ipr", default=default_ipr, help="the IPR checkout (default External/IPR)")
+    parser.add_argument(
+        "--symbols-dir",
+        default=os.environ.get("UIUI_SYSTEM_SYMBOLS_DIR") or None,
+        help="directory of vector symbol outline JSON files to compile into the web build",
+    )
     parser.add_argument("--build-dir", help="the build directory (default .build/Web or .build/Web-Debug)")
     parser.add_argument("--dist", help="stage clean deployable assets (index.html, .js, .wasm) into this directory")
     parser.add_argument("--stamp", help=argparse.SUPPRESS)
@@ -749,6 +770,10 @@ def main(argv=None):
         return serve(build, arguments.port, open_browser=arguments.open)
 
     ipr = Path(arguments.ipr).resolve()
+    symbols_dir = None
+    if arguments.symbols_dir:
+        candidate = Path(arguments.symbols_dir)
+        symbols_dir = (candidate if candidate.is_absolute() else ROOT / candidate).resolve()
     needs_webgpu = arguments.backend in ("both", "webgpu")
     needs_webgl = arguments.backend in ("both", "webgl")
     environment = ensure_sdk(ipr, allow_fetch=not arguments.no_fetch, needs_webgpu=needs_webgpu)
@@ -767,6 +792,7 @@ def main(argv=None):
                 debug=arguments.debug,
                 reconfigure=reconfigure,
                 backend="webgpu",
+                symbols_dir=symbols_dir,
             ) != 0:
                 return 1
         if webgl_build is not None:
@@ -777,6 +803,7 @@ def main(argv=None):
                 debug=arguments.debug,
                 reconfigure=reconfigure,
                 backend="webgl",
+                symbols_dir=symbols_dir,
             ) != 0:
                 return 1
         stage_backends(build, webgpu_dir=webgpu_build, webgl_dir=webgl_build)

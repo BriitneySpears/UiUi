@@ -48,9 +48,11 @@ jobs:
 
       - name: Build KitGallery Web
         run: |
-          python3 script/web/build.py --backend "${BACKEND}" --build-only --dist dist
+          python3 script/web/build.py --backend "${BACKEND}" --symbols-dir Resources/OpenSymbols --build-only --dist dist
+          mkdir -p dist/docs
+          cp -r docs/. dist/docs/
           touch dist/.nojekyll
-          ls -lh dist
+          ls -lh dist dist/docs
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

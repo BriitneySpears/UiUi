@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UiUi — Официальная документация (RU)</title>
+  <meta name="description" content="Руководство по кроссплатформенному C++20 UI-фреймворку UiUi: Liquid Glass, контролы, анимации, сборка WebGPU/WebGL 2, ресурсы, иконки и обои." />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f5f7;
+      --surface: rgba(255, 255, 255, 0.78);
+      --surface-solid: #ffffff;
+      --sidebar-bg: rgba(242, 242, 247, 0.85);
+      --border: rgba(0, 0, 0, 0.08);
+      --text: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --accent: #0071e3;
+      --accent-soft: rgba(0, 113, 227, 0.12);
+      --code-bg: #1e1e22;
+      --code-text: #f5f5f7;
+      --inline-code-bg: rgba(0, 0, 0, 0.06);
+      --warn-bg: rgba(255, 159, 10, 0.12);
+      --warn-border: rgba(255, 159, 10, 0.45);
+      --info-bg: rgba(0, 113, 227, 0.08);
+      --info-border: rgba(0, 113, 227, 0.35);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+      --radius: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b0b0f;
+        --surface: rgba(28, 28, 34, 0.74);
+        --surface-solid: #1c1c22;
+        --sidebar-bg: rgba(20, 20, 25, 0.85);
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #f5f5f7;
+        --text-secondary: #98989f;
+        --accent: #2997ff;
+        --accent-soft: rgba(41, 151, 255, 0.18);
+        --code-bg: #111116;
+        --inline-code-bg: rgba(255, 255, 255, 0.1);
+        --warn-bg: rgba(255, 159, 10, 0.14);
+        --warn-border: rgba(255, 159, 10, 0.5);
+        --info-bg: rgba(41, 151, 255, 0.14);
+        --info-border: rgba(41, 151, 255, 0.4);
+        --shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0b0b0f;
+      --surface: rgba(28, 28, 34, 0.74);
+      --surface-solid: #1c1c22;
+      --sidebar-bg: rgba(20, 20, 25, 0.85);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f5f5f7;
+      --text-secondary: #98989f;
+      --accent: #2997ff;
+      --accent-soft: rgba(41, 151, 255, 0.18);
+      --code-bg: #111116;
+      --inline-code-bg: rgba(255, 255, 255, 0.1);
+      --warn-bg: rgba(255, 159, 10, 0.14);
+      --warn-border: rgba(255, 159, 10, 0.5);
+      --info-bg: rgba(41, 151, 255, 0.14);
+      --info-border: rgba(41, 151, 255, 0.4);
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(0, 113, 227, 0.16), transparent 60%),
+        radial-gradient(800px 450px at 90% 10%, rgba(168, 85, 247, 0.14), transparent 60%),
+        var(--bg);
+      background-attachment: fixed;
+      line-height: 1.6;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 58px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--sidebar-bg);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #0071e3, #5e5ce6);
+      box-shadow: 0 4px 12px rgba(0, 113, 227, 0.35);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .btn-pill:hover { background: var(--accent-soft); }
+    .btn-pill.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+    .btn-pill.primary:hover { filter: brightness(1.08); }
+
+    #menu-toggle { display: none; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      max-width: 1280px;
+      margin: 0 auto;
+      min-height: calc(100vh - 58px);
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 58px;
+      height: calc(100vh - 58px);
+      overflow-y: auto;
+      padding: 20px 16px 32px;
+      border-right: 1px solid var(--border);
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+      margin-bottom: 16px;
+    }
+    .search-box:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .nav-group { margin-bottom: 18px; }
+    .nav-group-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      padding: 0 10px 6px;
+    }
+    .nav-link {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 9px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13.5px;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .nav-link:hover, .nav-link.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .content {
+      padding: 36px 40px 80px;
+      max-width: 920px;
+    }
+
+    .hero {
+      padding: 30px 32px;
+      border-radius: 22px;
+      background: var(--surface);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      margin-bottom: 34px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4vw, 38px);
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .hero p {
+      margin: 0 0 18px;
+      color: var(--text-secondary);
+      font-size: 16px;
+    }
+    .hero-links { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    section {
+      margin-bottom: 42px;
+      scroll-margin-top: 76px;
+    }
+    section h2 {
+      font-size: 24px;
+      letter-spacing: -0.02em;
+      margin: 0 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    section h3 {
+      font-size: 17px;
+      margin: 22px 0 8px;
+    }
+
+    .callout {
+      padding: 14px 18px;
+      border-radius: 14px;
+      margin: 16px 0;
+      font-size: 14px;
+      border: 1px solid var(--info-border);
+      background: var(--info-bg);
+    }
+    .callout.warn {
+      border-color: var(--warn-border);
+      background: var(--warn-bg);
+    }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 14px 0 20px;
+    }
+    .card {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+    }
+    .card strong { display: block; font-size: 14px; margin-bottom: 4px; }
+    .card span { font-size: 13px; color: var(--text-secondary); }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--inline-code-bg);
+    }
+    .code-wrap {
+      position: relative;
+      margin: 14px 0 18px;
+    }
+    pre {
+      margin: 0;
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    pre code {
+      background: none;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.1);
+      color: #f5f5f7;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.22); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 20px;
+      font-size: 13.5px;
+      background: var(--surface);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .hidden-by-filter { display: none !important; }
+    footer {
+      margin-top: 48px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      #menu-toggle { display: inline-flex; }
+      .sidebar {
+        position: fixed;
+        top: 58px;
+        left: 0;
+        width: 280px;
+        max-width: 85vw;
+        background: var(--sidebar-bg);
+        backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px);
+        z-index: 35;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .content { padding: 24px 18px 64px; }
+      .hero { padding: 22px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#overview">
+      <span class="brand-badge">Ui</span>
+      <span>UiUi Docs</span>
+    </a>
+    <div class="topbar-actions">
+      <button id="menu-toggle" class="btn-pill" type="button">Меню</button>
+      <button id="theme-toggle" class="btn-pill" type="button">Тема</button>
+      <a class="btn-pill primary" href="../">Открыть галерею</a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <input id="search" class="search-box" type="search" placeholder="Поиск по разделам и API…" />
+
+      <div class="nav-group">
+        <div class="nav-group-title">Начало работы</div>
+        <a class="nav-link" href="#overview">Обзор и архитектура</a>
+        <a class="nav-link" href="#siri">Почему нет Siri?</a>
+        <a class="nav-link" href="#setup">Подключение и сборка</a>
+        <a class="nav-link" href="#web-params">Веб-галерея и URL-параметры</a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Жидкое стекло</div>
+        <a class="nav-link" href="#glass">GlassEffect и VisualEffectView</a>
+        <a class="nav-link" href="#glass-container">GlassContainerEffect</a>
+        <a class="nav-link" href="#blur-vibrancy">BlurEffect и VibrancyEffect</a>
+        <a class="nav-link" href="#liquid-lens">LiquidLensView</a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Контролы и API</div>
+        <a class="nav-link" href="#controls">Button, Switch, Slider</a>
+        <a class="nav-link" href="#bars">SegmentedControl и TabBar</a>
+        <a class="nav-link" href="#catalog">Каталог всех компонентов</a>
+        <a class="nav-link" href="#colors-spring">Цвета, темы и Spring</a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Ресурсы и публикация</div>
+        <a class="nav-link" href="#resources">Иконки и обои</a>
+        <a class="nav-link" href="#deploy">Бесплатный деплой</a>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div class="hero" id="overview">
+        <h1>Документация UiUi</h1>
+        <p>
+          <strong>UiUi</strong> — кроссплатформенный UI-фреймворк на <strong>C++20</strong> в стиле Apple UIKit
+          с эффектами <strong>Liquid Glass</strong>, физикой пружинных анимаций и рендерингом через
+          <a href="https://github.com/ktiays/IPR" target="_blank" rel="noopener">IPR</a>
+          (Metal, Vulkan, WebGPU и WebGL 2).
+        </p>
+        <div class="hero-links">
+          <a class="btn-pill primary" href="../">Запустить демо-галерею</a>
+          <a class="btn-pill" href="#glass">Liquid Glass API</a>
+          <a class="btn-pill" href="#setup">Сборка и запуск</a>
+          <a class="btn-pill" href="https://github.com/tatietati627-crypto/UiUi" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </div>
+
+      <section id="siri" data-keywords="siri сири отличия uikit.even.how галерея">
+        <h2>Почему на нашем сайте нет Siri?</h2>
+        <div class="callout">
+          Анимация / дизайн <strong>Siri</strong> с сайта <code>uikit.even.how</code> <strong>не входит</strong> в публичный репозиторий <code>ktiays/UiUi</code> — упоминаний Siri нет ни в исходном коде, ни в списке страниц <code>KitGallery/Darwin/KitGalleryIOS/Gallery/GalleryPages.cpp</code>.
+        </div>
+        <p>
+          Наша галерея собирается из всех <strong>22</strong> открытых страниц репозитория:
+          <code>TabBar</code>, <code>SegmentedControl</code>, <code>Switch</code>, <code>LiquidLens</code>,
+          <code>ControlAndFlex</code>, <code>ImageView</code>, <code>View</code>, <code>Button</code>,
+          <code>Text</code>, <code>ScrollView</code>, <code>Navigation</code>, <code>CollectionView</code>,
+          <code>Alert</code>, <code>Slider</code>, <code>VisualEffect</code>, <code>ProgressView</code>,
+          <code>ActivityIndicator</code>, <code>Stepper</code>, <code>PageControl</code>, <code>Pointer</code>,
+          <code>PickerView</code> и <code>ContextMenu</code>.
+        </p>
+        <p>
+          В этой сборке также подключены <strong>8 оригинальных обоев</strong> (светлая и тёмная темы) и
+          <strong>57 векторных иконок</strong> на базе открытой библиотеки <strong>Bootstrap Icons</strong> (MIT License).
+        </p>
+      </section>
+
+      <section id="setup" data-keywords="cmake сборка запуск подключение add_subdirectory webassembly emscripten">
+        <h2>Подключение и сборка</h2>
+        <p>
+          <strong>Важно:</strong> UiUi — не CSS/JS-библиотека, а C++20-фреймворк (namespace <code>uiui</code>).
+          В браузере он компилируется в WebAssembly и рисует весь UI в <code>&lt;canvas&gt;</code>.
+        </p>
+
+        <h3>Подключение в свой CMake-проект</h3>
+        <div class="code-wrap"><button class="copy-btn" type="button">Копировать</button><pre><code>add_subdirectory(UiUi)
+target_link_libraries(my_app PRIVATE UiUi::UiUi)</code></pre></div>
+        <p>Зависимость IPR скачивается автоматически в <code>External/IPR</code> (или задаётся через <code>-DUIUI_IPR_SOURCE_DIR=/path/to/IPR</code>).</p>
+
+        <h3>Сборка веб-галереи с иконками и обоями</h3>
+        <div class="code-wrap"><button class="copy-btn" type="button">Копировать</button><pre><code># WebGPU + WebGL 2 (готовая статика в dist/)
+python3 script/web/build.py --backend both --symbols-dir Resources/OpenSymbols --build-only --dist dist
+
+# Только WebGL 2 (быстрее, без скачивания Dawn)
+python3 script/web/build.py --backend webgl --symbols-dir Resources/OpenSymbols --build-only --dist dist
+
+# Локальный dev-сервер с автопересборкой (http://127.0.0.1:8780/)
+./script/run_web.sh --symbols-dir Resources/OpenSymbols</code></pre></div>
+
+        <h3>Ключевые флаги CMake</h3>
+        <table>
+          <thead><tr><th>Флаг</th><th>По умолчанию</th><th>Назначение</th></tr></thead>
+          <tbody>
+            <tr><td><code>UIUI_BUILD_SYSTEM_RESOURCES</code></td><td><code>OFF</code></td><td>Включает сборку векторных иконок</td></tr>
+            <tr><td><code>UIUI_SYSTEM_SYMBOLS_DIR</code></td><td><code>""</code></td><td>Путь к папке с <code>&lt;name&gt;.json</code> (например <code>Resources/OpenSymbols</code>)</td></tr>
+            <tr><td><code>UIUI_IPR_SOURCE_DIR</code></td><td><code>External/IPR</code></td><td>Локальный путь к репозиторию IPR</td></tr>
+            <tr><td><code>UIUI_FETCH_IPR</code></td><td><code>ON</code></td><td>Автоматическое скачивание IPR при configure</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="web-params" data-keywords="url backend webgpu webgl appearance dark light component">
+        <h2>Веб-галерея и URL-параметры</h2>
+        <p>Готовую галерею можно открывать сразу на нужном экране, теме или графическом бэкенде:</p>
+        <table>
+          <thead><tr><th>Параметр</th><th>Пример</th><th>Описание</th></tr></thead>
+          <tbody>
+            <tr><td><code>?backend=</code></td><td><code>?backend=webgl</code></td><td><code>webgpu</code>, <code>webgl</code>, <code>webgl2</code> или <code>auto</code></td></tr>
+            <tr><td><code>?appearance=</code></td><td><code>?appearance=dark</code></td><td>Принудительно <code>light</code> или <code>dark</code></td></tr>
+            <tr><td><code>?component=</code></td><td><code>?component=LiquidLens</code></td><td>Сразу открыть выбранную страницу каталога</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="glass" data-keywords="liquid glass glasseffect visualeffectview жидкое стекло tint regular clear">
+        <h2>GlassEffect и VisualEffectView</h2>
+        <p>
+          Заголовки: <code>UiUi/Views/VisualEffectView/VisualEffectView.h</code>,
+          <code>UiUi/VisualEffects/GlassEffect.h</code>.
+        </p>
+        <div class="code-wrap"><button class="copy-btn" type="button">Копировать</button><pre><code>#include "UiUi/Views/VisualEffectView/VisualEffectView.h"
+#include "UiUi/Views/Label/Label.h"
+
+auto glass = uiui::GlassEffect::effectWithStyle(uiui::GlassEffectStyle::Regular); // или Clear
+glass-&gt;setInteractive(true);
+glass-&gt;setTintColor(uiui::Color::systemBlue());
+
+auto card = std::make_shared&lt;uiui::VisualEffectView&gt;(glass);
+card-&gt;setFrame({24, 24, 280, 120});
+card-&gt;setContinuousCornerRadius(24);
+// Необязательно: вручную зафиксировать тонировку от 0 (прозрачно) до 1 (плотно)
+card-&gt;setGlassTintAmountOverride(0.45);
+
+auto label = std::make_shared&lt;uiui::Label&gt;();
+label-&gt;setText("Liquid Glass");
+label-&gt;setFrame({20, 44, 240, 32});
+card-&gt;contentView()-&gt;addSubview(label);</code></pre></div>
+      </section>
+
+      <section id="glass-container" data-keywords="glasscontainereffect sdf smooth union слияние стекла spacing">
+        <h2>GlassContainerEffect (плавное слияние)</h2>
+        <p>
+          Объединяет вложенные <code>GlassEffect</code> в общий SDF-контур с плавным перетеканием, контролируемым <code>spacing</code>.
+        </p>
+        <div class="code-wrap"><button class="copy-btn" type="button">Копировать</button><pre><code>#include "UiUi/VisualEffects/GlassContainerEffect.h"
+
+auto effect = uiui::GlassContainerEffect::effectWithSpacing(28.0);
+auto container = std::make_shared&lt;uiui::VisualEffectView&gt;(effect);
+container-&gt;setFrame({0, 0, 320, 100});
+
+auto leftPill = std::make_shared&lt;uiui::VisualEffectView&gt;(
+    uiui::GlassEffect::effectWithStyle(uiui::GlassEffectStyle::Regular)
+);
+leftPill-&gt;setContinuousCornerRadius(24);
+leftPill-&gt;setFrame({20, 26, 120, 48});
+
+auto rightPill = std::make_shared&lt;uiui::VisualEffectView&gt;(
+    uiui::GlassEffect::effectWithStyle(uiui::GlassEffectStyle::Regular)
+);
+rightPill-&gt;setContinuousCornerRadius(24);
+rightPill-&gt;setFrame({156, 26, 120, 48});
+
+container-&gt;contentView()-&gt;addSubview(leftPill);
+container-&gt;contentView()-&gt;addSubview(rightPill);</code></pre></div>
+      </section>
+
+      <section id="blur-vibrancy" data-keywords="blureffect vibrancy размытие frosted material">
+        <h2>BlurEffect и VibrancyEffect</h2>
+        <div class="code-wrap"><button class="copy-btn" type="button">Копировать</button><pre><code>auto blur = uiui::BlurEffect::effectWithStyle(uiui::BlurEffectStyle::SystemMaterial);
+// Или свой радиус:
+auto customBlur = uiui::BlurEffect::effectWithBlurRadius(18.0);
+
+auto blurView = std::make_shared&lt;uiui::VisualEffectView&gt;(blur);
+auto vibrancy = uiui::VibrancyEffect::effectForBlurEffect(
+    blur, uiui::VibrancyEffectStyle::Label
+);
+auto vibrancyView = std::make_shared&lt;uiui::VisualEffectView&gt;(vibrancy);
+blurView-&gt;contentView()-&gt;addSubview(vibrancyView);</code></pre></div>
+      </section>
+
+      <section id="liquid-lens" data-keywords="liquidlens lens линза tabbar switch slider">
+        <h2>LiquidLensView</h2>
+        <p>Оптическая линза, работающая внутри <code>Switch</code>, <code>Slider</code>, <code>TabBar</code> и <code>SegmentedControl</code>.</p>
+        <div class="code-wrap"><button class="copy-btn" type="button">Копировать</button><pre><code>#include "UiUi/Views/LiquidLens/LiquidLensView.h"
+
+auto lens = std::make_shared&lt;uiui::LiquidLensView&gt;(uiui::LiquidLensStyle::Small); // или Large
+lens-&gt;setLensGeometry({100, 32}, {56, 36}, {76, 48});
+lens-&gt;setWarpsContentBelow(true);
+lens-&gt;setLifted(true, /*animated=*/true);</code></pre></div>
+      </section>
+
+      <section id="controls" data-keywords="button switch slider control кнопка переключатель слайдер">
+        <h2>Button, Switch и Slider</h2>
+        <p>Все интерактивные контролы наследуются от <code>uiui::Control</code> и принимают <code>addAction(callback, ControlEvent::...)</code>.</p>
+
+        <h3>Button</h3>
+        <div class="code-wrap"><button class="copy-btn" type="button">Копировать</button><pre><code>#include "UiUi/Views/Button/Button.h"
+#include "UiUi/Images/Image.h"
+
+auto button = std::make_shared&lt;uiui::Button&gt;(uiui::ButtonType::System);
+uiui::ButtonConfiguration cfg;
+cfg.style = uiui::ButtonConfiguration::Style::Filled; // Plain, Gray, Tinted, Filled
+cfg.title = "Сохранить";
+cfg.subtitle = "Изменения применятся сразу";
+cfg.image = uiui::Image::systemNamed("checkmark");
+cfg.imagePadding = 8.0;
+cfg.cornerRadius = 12.0;
+button-&gt;setConfiguration(cfg);
+
+button-&gt;addAction([](std::shared_ptr&lt;uiui::Control&gt;) {
+    // обработка клика
+}, uiui::ControlEvent::TouchUpInside);</code></pre></div>
+
+        <h3>Switch</h3>
+        <div class="code-wrap"><button class="copy-btn" type="button">Копировать</button><pre><code>#include "UiUi/Views/Switch/Switch.h"
+
+auto toggle = std::make_shared&lt;uiui::Switch&gt;();
+toggle-&gt;setOn(true, /*animated=*/false);
+toggle-&gt;setOnTintColor(uiui::Color::systemGreen());
+toggle-&gt;addAction([](std::shared_ptr&lt;uiui::Control&gt; sender) {
+    bool isOn = std::static_pointer_cast&lt;uiui::Switch&gt;(sender)-&gt;isOn();
+}, uiui::ControlEvent::ValueChanged);</code></pre></div>
+
+        <h3>Slider</h3>
+        <div class="code-wrap"><button class="copy-btn" type="button">Копировать</button><pre><code>#include "UiUi/Views/Slider/Slider.h"
+
+auto slider = std::make_shared&lt;uiui::Slider&gt;();
+slider-&gt;setMinimumValue(0.0f);
+slider-&gt;setMaximumValue(100.0f);
+slider-&gt;setValue(50.0f);
+slider-&gt;setSliderStyle(uiui::SliderStyle::Default); // или Thumbless
+slider-&gt;addAction([](std::shared_ptr&lt;uiui::Control&gt; sender) {
+    float val = std::static_pointer_cast&lt;uiui::Slider&gt;(sender)-&gt;value();
+}, uiui::ControlEvent::ValueChanged);</code></pre></div>
+      </section>
+
+      <section id="bars" data-keywords="segmentedcontrol tabbar вкладки сегменты">
+        <h2>SegmentedControl и TabBar</h2>
+        <div class="code-wrap"><button class="copy-btn" type="button">Копировать</button><pre><code>#include "UiUi/Views/SegmentedControl/SegmentedControl.h"
+#include "UiUi/Views/TabBar/TabBar.h"
+
+auto seg = std::make_shared&lt;uiui::SegmentedControl&gt;();
+seg-&gt;setSegments({
+    {"День", nullptr, true, 0},
+    {"Неделя", nullptr, true, 0},
+    {"Месяц", nullptr, true, 0},
+});
+seg-&gt;setSelectedSegmentIndex(0);
+
+auto tabBar = std::make_shared&lt;uiui::TabBar&gt;();
+tabBar-&gt;setItems({
+    {"home", "Главная", nullptr, true, nullptr},
+    {"search", "Поиск", nullptr, true, nullptr},
+});
+tabBar-&gt;setSelectionChanged([](std::shared_ptr&lt;uiui::TabBar&gt;, size_t index) {
+    // переключение вкладки
+});</code></pre></div>
+      </section>
+
+      <section id="catalog" data-keywords="каталог компоненты контроллеры navigation splitview collectionview alert picker">
+        <h2>Каталог компонентов</h2>
+        <div class="grid-cards">
+          <div class="card"><strong>Контролы</strong><span>Button, Switch, Slider, Stepper, SegmentedControl, PickerView, Control</span></div>
+          <div class="card"><strong>Материалы</strong><span>VisualEffectView, GlassEffect, GlassContainerEffect, BlurEffect, VibrancyEffect, LiquidLens</span></div>
+          <div class="card"><strong>Панели и навигация</strong><span>NavigationController, SplitViewController, TabBar, NavigationBar, BarButtonItem, SheetPresentation</span></div>
+          <div class="card"><strong>Контент и списки</strong><span>Label, ImageView, ProgressView, ActivityIndicatorView, PageControl, CollectionView (Flow / List / Compositional / Diffable)</span></div>
+          <div class="card"><strong>Интерактив</strong><span>ScrollView, ContextMenuInteraction, PointerInteraction, FlexInteraction, AlertController, Жесты</span></div>
+        </div>
+      </section>
+
+      <section id="colors-spring" data-keywords="color spring анимации пружины цвета темная тема traits">
+        <h2>Цвета, темы и Spring</h2>
+        <div class="code-wrap"><button class="copy-btn" type="button">Копировать</button><pre><code>#include "UiUi/Colors/Color.h"
+#include "UiUi/Animation/Spring.h"
+
+auto adaptive = uiui::Color::dynamic([](const uiui::TraitCollection &traits) {
+    return traits.userInterfaceStyle == uiui::UserInterfaceStyle::Dark
+        ? uiui::Color(0.11f, 0.11f, 0.12f, 1.0f)
+        : uiui::Color(0.95f, 0.95f, 0.97f, 1.0f);
+});
+
+auto spring = uiui::Spring::fromSettlingDuration(0.5, 0.8);
+// Пресеты: Spring::smooth(), Spring::snappy(), Spring::bouncy()
+double position = 0.0, velocity = 0.0;
+spring.update(position, velocity, /*target=*/100.0, /*dt=*/1.0 / 60.0);</code></pre></div>
+      </section>
+
+      <section id="resources" data-keywords="иконки обои symbols json wallpapers bootstrap icons build_resources">
+        <h2>Иконки и обои</h2>
+        <div class="callout warn">
+          <strong>Важная деталь схемы JSON:</strong> компилятор <code>script/resources/build_resources.py</code> ожидает
+          <code>"operation": "fill" | "clear"</code> и <code>"fillRule": "nonZero" | "evenOdd"</code> (camelCase),
+          а ось <strong>Y направлена вверх</strong> от левого нижнего угла.
+        </div>
+        <div class="code-wrap"><button class="copy-btn" type="button">Копировать</button><pre><code>{
+  "name": "checkmark",
+  "variants": [
+    {
+      "weight": "regular",
+      "scale": "medium",
+      "contentSize": [1.05, 1.05],
+      "alignmentRect": [0.0, 0.0, 1.05, 1.05],
+      "baselineOffset": 0.14,
+      "layers": [
+        {
+          "operation": "fill",
+          "fillRule": "nonZero",
+          "path": "M0.1 0.5 L0.4 0.8 L0.9 0.2 L0.8 0.1 L0.4 0.6 L0.2 0.4 Z"
+        }
+      ]
+    }
+  ]
+}</code></pre></div>
+        <p>
+          В данном репозитории уже лежат:
+          <strong>57 иконок</strong> в <code>Resources/OpenSymbols/</code> (Bootstrap Icons, MIT License) и
+          <strong>8 оригинальных обоев</strong> в <code>KitGallery/Resources/KitGallery/Wallpapers/</code>.
+        </p>
+      </section>
+
+      <section id="deploy" data-keywords="deploy github actions pages cloudflare хостинг бесплатно">
+        <h2>Бесплатный деплой на GitHub Pages</h2>
+        <p>
+          Workflow <code>.github/workflows/deploy-pages.yml</code> автоматически:
+        </p>
+        <ol>
+          <li>Скачивает и кэширует <code>External/IPR</code> (Emscripten SDK и Dawn).</li>
+          <li>Собирает <code>KitGallery Web</code> со встроенными иконками (<code>Resources/OpenSymbols</code>) и обоями.</li>
+          <li>Копирует эту документацию в <code>dist/docs/</code>.</li>
+          <li>Публикует сайт по HTTPS на GitHub Pages (HTTPS обязателен для WebGPU).</li>
+        </ol>
+      </section>
+
+      <footer>
+        UiUi &amp; IPR распространяются по лицензии MIT. Открытые иконки: Bootstrap Icons (MIT License).
+        Эта страница является русскоязычной документацией к вашему форку репозитория.
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById("theme-toggle");
+      const menuBtn = document.getElementById("menu-toggle");
+      const sidebar = document.getElementById("sidebar");
+      const search = document.getElementById("search");
+      const saved = localStorage.getItem("uiui-docs-theme");
+      if (saved === "light" || saved === "dark") {
+        root.setAttribute("data-theme", saved);
+      }
+
+      themeBtn.addEventListener("click", () => {
+        const isDark = root.getAttribute("data-theme") === "dark" ||
+          (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+        const next = isDark ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        localStorage.setItem("uiui-docs-theme", next);
+      });
+
+      menuBtn.addEventListener("click", () => sidebar.classList.toggle("open"));
+      sidebar.querySelectorAll("a").forEach((a) =>
+        a.addEventListener("click", () => sidebar.classList.remove("open"))
+      );
+
+      document.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const text = btn.nextElementSibling.textContent;
+          try {
+            await navigator.clipboard.writeText(text);
+            btn.textContent = "Готово";
+            setTimeout(() => (btn.textContent = "Копировать"), 1400);
+          } catch (_) {
+            btn.textContent = "Ошибка";
+          }
+        });
+      });
+
+      const sections = Array.from(document.querySelectorAll("main section"));
+      const links = Array.from(document.querySelectorAll(".nav-link"));
+
+      search.addEventListener("input", () => {
+        const q = search.value.trim().toLowerCase();
+        sections.forEach((sec) => {
+          const hay = (sec.textContent + " " + (sec.dataset.keywords || "")).toLowerCase();
+          const show = !q || hay.includes(q);
+          sec.classList.toggle("hidden-by-filter", !show);
+        });
+        links.forEach((link) => {
+          const targetId = link.getAttribute("href").slice(1);
+          if (targetId === "overview") return;
+          const sec = document.getElementById(targetId);
+          link.classList.toggle("hidden-by-filter", sec ? sec.classList.contains("hidden-by-filter") : false);
+        });
+      });
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            links.forEach((l) => l.classList.toggle("active", l.getAttribute("href") === "#" + entry.target.id));
+          }
+        });
+      }, { rootMargin: "-20% 0px -70% 0px" });
+      sections.forEach((sec) => observer.observe(sec));
+    })();
+  </script>
+</body>
+</html>
