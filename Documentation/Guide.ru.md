@@ -327,6 +327,7 @@ spring.update(position, velocity, /*target=*/100.0, /*dt=*/1.0 / 60.0);
 > - `"operation"`: `"fill"` или `"clear"` (а не `"clear": false`)
 > - `"fillRule"`: `"nonZero"` или `"evenOdd"` в camelCase
 > - ось **Y направлена вверх** от нижнего левого угла (`0,0` — низ-лево).
+> - **обязательно указывайте все 3 масштаба** `"scale": "small" | "medium" | "large"` — `ResourceArchive::vectorGlyph` подбирает ближайший `weight`, но `scale` требует **точного совпадения** (именно поэтому `large`-иконки в боковом меню и кнопке `Options` пропадают, если есть только `medium`).
 
 Вызов в коде:
 

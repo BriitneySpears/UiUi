@@ -9,6 +9,7 @@
 
 #include "KitGallery/Darwin/KitGallery/Gallery/GalleryScene.h"
 #include "KitGallery/Darwin/KitGalleryIOS/Gallery/GalleryListViewController.h"
+#include "KitGallery/Darwin/KitGalleryIOS/Gallery/GalleryPages.h"
 #include "Platform/Web/include/UiUiCanvasHost.h"
 #include "Source/Resources/Internal/ResourceLocation.h"
 #include <emscripten/emscripten.h>
@@ -33,6 +34,11 @@ std::optional<size_t> requestedComponent() {
     for (size_t component = 0; component < galleryComponentCount(); ++component) {
         if (galleryComponentName(component) == name) {
             return component;
+        }
+    }
+    for (size_t doc = 0; doc < galleryDocPageCount(); ++doc) {
+        if (galleryDocPageTitle(doc) == name) {
+            return galleryComponentCount() + doc;
         }
     }
     return std::nullopt;

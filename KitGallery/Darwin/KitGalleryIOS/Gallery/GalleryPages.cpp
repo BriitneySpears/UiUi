@@ -1404,3 +1404,396 @@ std::shared_ptr<ViewController> makeGalleryPage(size_t component) {
     }
     return nullptr;
 }
+
+namespace {
+constexpr std::array<std::string_view, 7> kDocTitles = {
+    "Getting Started",
+    "Web (Wasm)",
+    "macOS & iOS",
+    "Android (Vulkan)",
+    "Liquid Glass & FX",
+    "Controls & API",
+    "Icons & Wallpapers",
+};
+
+constexpr std::array<std::string_view, 7> kDocSymbols = {
+    "doc.on.doc",
+    "dock.rectangle",
+    "sidebar.left",
+    "hand.tap",
+    "sparkles",
+    "slider.horizontal.3",
+    "archivebox",
+};
+
+std::shared_ptr<Label> docText(std::string text, bool secondary = false) {
+    auto label = makeBodyLabel(0);
+    label->setText(std::move(text));
+    label->setTextColor(secondary ? Color::secondaryLabel() : Color::label());
+    return label;
+}
+
+class DocCodeView final : public uiui::View {
+    public:
+    explicit DocCodeView(std::string code) {
+        setBackgroundColor(Color::dynamic([](const TraitCollection &traits) {
+            return traits.userInterfaceStyle == UserInterfaceStyle::Dark
+                       ? Color(0.06f, 0.06f, 0.08f, 1.0f)
+                       : Color(0.92f, 0.92f, 0.95f, 1.0f);
+        }));
+        layer()->setCornerRadius(10);
+        setClipsToBounds(true);
+        label_ = std::make_shared<Label>();
+        label_->setNumberOfLines(0);
+        if (auto mono = Font::named("Menlo", 12.5)) {
+            label_->setFont(*mono);
+        } else {
+            label_->setFont(Font::systemFont(12.5));
+        }
+        label_->setTextColor(Color::label());
+        label_->setText(std::move(code));
+        addSubview(label_);
+    }
+
+    ipr::Size sizeThatFits(ipr::Size available) const override {
+        const double innerWidth = std::max(40.0, available.width - paddingX_ * 2);
+        const auto textSize = label_->sizeThatFits({innerWidth, std::numeric_limits<double>::infinity()});
+        return {available.width, std::ceil(textSize.height) + paddingY_ * 2};
+    }
+
+    protected:
+    void layoutSubviews() override {
+        uiui::View::layoutSubviews();
+        const auto size = bounds().size;
+        label_->setFrame({
+            paddingX_,
+            paddingY_,
+            std::max(0.0, size.width - paddingX_ * 2),
+            std::max(0.0, size.height - paddingY_ * 2),
+        });
+    }
+
+    private:
+    static constexpr double paddingX_ = 12;
+    static constexpr double paddingY_ = 10;
+    std::shared_ptr<Label> label_;
+};
+
+std::shared_ptr<View> docCode(std::string code) {
+    return std::make_shared<DocCodeView>(std::move(code));
+}
+
+GallerySection docSection(std::string header, std::vector<GalleryRow> rows, std::string footer = {}) {
+    return {std::move(header), std::move(rows), std::move(footer)};
+}
+} // namespace
+
+size_t galleryDocPageCount() {
+    return kDocTitles.size();
+}
+
+std::string_view galleryDocPageTitle(size_t docIndex) {
+    return docIndex < kDocTitles.size() ? kDocTitles[docIndex] : "";
+}
+
+std::string_view galleryDocPageSymbol(size_t docIndex) {
+    return docIndex < kDocSymbols.size() ? kDocSymbols[docIndex] : "doc.on.doc";
+}
+
+std::shared_ptr<ViewController> makeGalleryDocPage(size_t docIndex) {
+    std::string title(galleryDocPageTitle(docIndex));
+    std::vector<GallerySection> sections;
+
+    switch (docIndex) {
+        case 0: // Getting Started
+            sections = {
+                docSection("Overview", {
+                    GalleryRow::sample(docText(
+                        "UiUi is a UIKit-style cross-platform C++20 UI framework in namespace uiui. "
+                        "It pairs directly with IPR for GPU layer-tree rendering across Metal, Vulkan, "
+                        "WebGPU, and WebGL 2 with no HTML/CSS abstraction."
+                    )),
+                    GalleryRow::sample(docText(
+                        "This fork ships 22 interactive component pages, 8 original light/dark wallpapers, "
+                        "and 57 MIT-licensed Bootstrap Icons converted to UiUi vector glyph outlines.",
+                        true
+                    )),
+                }, "Note: Siri is not included in the public ktiays/UiUi repository."),
+                docSection("CMake Integration", {
+                    GalleryRow::sample(docCode(
+                        "add_subdirectory(UiUi)\n"
+                        "target_link_libraries(my_app PRIVATE UiUi::UiUi)"
+                    )),
+                }, "IPR is fetched automatically into External/IPR unless UIUI_IPR_SOURCE_DIR is set."),
+                docSection("Local Release Build", {
+                    GalleryRow::sample(docCode(
+                        "git clone https://github.com/tatietati627-crypto/UiUi.git\n"
+                        "cd UiUi\n"
+                        "cmake -S . -B .build/release -DCMAKE_BUILD_TYPE=Release \\\n"
+                        "  -DBUILD_TESTING=OFF -DUIUI_BUILD_APPKIT=OFF\n"
+                        "cmake --build .build/release\n"
+                        "ctest --test-dir .build/release --output-on-failure"
+                    )),
+                }),
+                docSection("Ownership & Layout", {
+                    GalleryRow::sample(docText(
+                        "Construct views with std::make_shared. Parents strongly own subviews with weak "
+                        "back-references. Layout is frame-based via layoutSubviews() and sizeThatFits(). "
+                        "All UI operations run serially on the owning UI thread."
+                    )),
+                }, "Standalone web docs are also served at /docs/."),
+            };
+            break;
+
+        case 1: // Web (Wasm)
+            sections = {
+                docSection("Architecture", {
+                    GalleryRow::sample(docText(
+                        "KitGallery compiles to WebAssembly via Emscripten and renders into a full-viewport "
+                        "canvas through IPR's WebGPU or WebGL 2 backend. At startup the page probes WebGPU "
+                        "and falls back to WebGL 2 automatically."
+                    )),
+                }),
+                docSection("Build Static Site", {
+                    GalleryRow::sample(docCode(
+                        "# Both backends + open icons + wallpapers\n"
+                        "python3 script/web/build.py --backend both \\\n"
+                        "  --symbols-dir Resources/OpenSymbols \\\n"
+                        "  --build-only --dist dist\n\n"
+                        "# Lightweight WebGL 2 only (skips Dawn)\n"
+                        "python3 script/web/build.py --backend webgl \\\n"
+                        "  --symbols-dir Resources/OpenSymbols \\\n"
+                        "  --build-only --dist dist"
+                    )),
+                }, "Outputs clean static files (index.html, .js, .wasm) with SHA-256 cache-busting."),
+                docSection("Dev Server & Watch", {
+                    GalleryRow::sample(docCode(
+                        "./script/run_web.sh --symbols-dir Resources/OpenSymbols\n"
+                        "# Opens http://127.0.0.1:8780/"
+                    )),
+                }),
+                docSection("URL Query Parameters", {
+                    GalleryRow::sample(docText(
+                        "?backend=webgpu | webgl | webgl2 | auto\n"
+                        "?appearance=light | dark\n"
+                        "?component=<name> (e.g. Slider, LiquidLens, Web (Wasm))"
+                    )),
+                }),
+                docSection("Free Hosting & Limits", {
+                    GalleryRow::sample(docText(
+                        "Host dist/ on GitHub Pages, Cloudflare Pages, Netlify, or Vercel. "
+                        "HTTPS is required for WebGPU. Browser host omits custom external filters, "
+                        "IME text input, haptics, and system status bar content.",
+                        true
+                    )),
+                }),
+            };
+            break;
+
+        case 2: // macOS & iOS
+            sections = {
+                docSection("Xcode Project", {
+                    GalleryRow::sample(docText(
+                        "Open KitGallery/Darwin/KitGallery.xcodeproj and select either KitGallery (macOS "
+                        "AppKit) or KitGalleryIOS (iPhone / iPad UIKit), then press Cmd+R. CMake and the "
+                        "Metal Toolchain must be installed; IPR is fetched automatically."
+                    )),
+                }),
+                docSection("Quick Launch (macOS)", {
+                    GalleryRow::sample(docCode(
+                        "./script/build_and_run.sh\n"
+                        "UIUI_BUILD_TYPE=Debug ./script/build_and_run.sh\n"
+                        "./script/build_and_run.sh --web"
+                    )),
+                }, "Optional flags: --verify, --debug, --logs, --telemetry."),
+                docSection("Launch Arguments", {
+                    GalleryRow::sample(docCode(
+                        "-component \"Navigation\"\n"
+                        "-component \"Alert\" -alert \"Two Actions\""
+                    )),
+                }),
+                docSection("System Symbols on Apple", {
+                    GalleryRow::sample(docCode(
+                        "UIUI_SYSTEM_RESOURCES=YES \\\n"
+                        "UIUI_SYSTEM_SYMBOLS_DIR=/path/to/symbols \\\n"
+                        "  ./script/build_and_run.sh"
+                    )),
+                }, "Generate clangd database with -DUIUI_BUILD_APPKIT=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON."),
+            };
+            break;
+
+        case 3: // Android (Vulkan)
+            sections = {
+                docSection("Build & Install", {
+                    GalleryRow::sample(docText(
+                        "Targets Android 8.0 (API 26+) on arm64-v8a rendered by IPRVulkan into a full-screen "
+                        "edge-to-edge SurfaceView. Requires Android NDK and Gradle."
+                    )),
+                    GalleryRow::sample(docCode(
+                        "cd KitGallery/Android\n"
+                        "gradle assembleDebug\n"
+                        "adb install -r app/build/outputs/apk/debug/app-debug.apk\n"
+                        "adb shell am start -n me.ktiays.kitgallery/.MainActivity"
+                    )),
+                }),
+                docSection("Release & Validation Layers", {
+                    GalleryRow::sample(docCode(
+                        "gradle assembleRelease\n\n"
+                        "# Bundle Vulkan validation layers (Debug)\n"
+                        "gradle assembleDebug \\\n"
+                        "  -PiprValidationLayers=\"/path/to/android-binaries\"\n"
+                        "adb shell am start -W -n me.ktiays.kitgallery/.MainActivity \\\n"
+                        "  --ez validation true"
+                    )),
+                }),
+                docSection("Launch Intent Extras", {
+                    GalleryRow::sample(docText(
+                        "--es component \"Visual Effect\"\n"
+                        "--es alert \"Two Actions\"\n"
+                        "--es appearance \"light\" | \"dark\"\n"
+                        "--ez validation true"
+                    )),
+                }),
+                docSection("Platform Services", {
+                    GalleryRow::sample(docText(
+                        "Uses 16 KB ELF page-aligned libKitGalleryAndroid.so, Choreographer frame loop, "
+                        "AImageDecoder (API 30+) / BitmapFactory (API 26-29), Android Typeface + ICU + "
+                        "HarfBuzz text shaping, ALPHA_8 vector glyphs, and HapticFeedbackConstants.",
+                        true
+                    )),
+                }),
+            };
+            break;
+
+        case 4: // Liquid Glass & FX
+            sections = {
+                docSection("GlassEffect & VisualEffectView", {
+                    GalleryRow::sample(docCode(
+                        "auto glass = uiui::GlassEffect::effectWithStyle(\n"
+                        "    uiui::GlassEffectStyle::Regular); // or Clear\n"
+                        "glass->setInteractive(true);\n"
+                        "glass->setTintColor(uiui::Color::systemBlue());\n\n"
+                        "auto card = std::make_shared<uiui::VisualEffectView>(glass);\n"
+                        "card->setContinuousCornerRadius(24);\n"
+                        "card->setGlassTintAmountOverride(0.45);"
+                    )),
+                }),
+                docSection("GlassContainerEffect (SDF Union)", {
+                    GalleryRow::sample(docCode(
+                        "auto fx = uiui::GlassContainerEffect::effectWithSpacing(28.0);\n"
+                        "auto group = std::make_shared<uiui::VisualEffectView>(fx);\n"
+                        "group->contentView()->addSubview(leftPill);\n"
+                        "group->contentView()->addSubview(rightPill);"
+                    )),
+                }, "Smoothly merges descendant GlassEffect views into one SDF contour."),
+                docSection("Blur & Vibrancy", {
+                    GalleryRow::sample(docCode(
+                        "auto blur = uiui::BlurEffect::effectWithStyle(\n"
+                        "    uiui::BlurEffectStyle::SystemMaterial);\n"
+                        "auto vib = uiui::VibrancyEffect::effectForBlurEffect(\n"
+                        "    blur, uiui::VibrancyEffectStyle::Label);"
+                    )),
+                }),
+                docSection("LiquidLensView", {
+                    GalleryRow::sample(docCode(
+                        "auto lens = std::make_shared<uiui::LiquidLensView>(\n"
+                        "    uiui::LiquidLensStyle::Small); // or Large\n"
+                        "lens->setLensGeometry({100, 32}, {56, 36}, {76, 48});\n"
+                        "lens->setWarpsContentBelow(true);\n"
+                        "lens->setLifted(true, true);"
+                    )),
+                }),
+            };
+            break;
+
+        case 5: // Controls & API
+            sections = {
+                docSection("Button", {
+                    GalleryRow::sample(docCode(
+                        "uiui::ButtonConfiguration cfg;\n"
+                        "cfg.style = uiui::ButtonConfiguration::Style::Filled;\n"
+                        "cfg.title = \"Save\";\n"
+                        "cfg.image = uiui::Image::systemNamed(\"checkmark\");\n"
+                        "auto btn = std::make_shared<uiui::Button>(uiui::ButtonType::System);\n"
+                        "btn->setConfiguration(cfg);\n"
+                        "btn->addAction([](auto) { /* click */ },\n"
+                        "    uiui::ControlEvent::TouchUpInside);"
+                    )),
+                }),
+                docSection("Switch & Slider", {
+                    GalleryRow::sample(docCode(
+                        "auto sw = std::make_shared<uiui::Switch>();\n"
+                        "sw->setOn(true, false);\n"
+                        "sw->setOnTintColor(uiui::Color::systemGreen());\n\n"
+                        "auto sl = std::make_shared<uiui::Slider>();\n"
+                        "sl->setMinimumValue(0.0f);\n"
+                        "sl->setMaximumValue(100.0f);\n"
+                        "sl->setValue(50.0f);"
+                    )),
+                }),
+                docSection("SegmentedControl & TabBar", {
+                    GalleryRow::sample(docCode(
+                        "auto seg = std::make_shared<uiui::SegmentedControl>();\n"
+                        "seg->setSegments({{\"Day\", nullptr, true, 0},\n"
+                        "                  {\"Week\", nullptr, true, 0}});\n"
+                        "seg->setSelectedSegmentIndex(0);"
+                    )),
+                }),
+                docSection("Dynamic Color & Spring", {
+                    GalleryRow::sample(docCode(
+                        "auto bg = uiui::Color::dynamic([](const auto &traits) {\n"
+                        "    return traits.userInterfaceStyle ==\n"
+                        "        uiui::UserInterfaceStyle::Dark\n"
+                        "        ? uiui::Color(0.11f, 0.11f, 0.12f, 1.0f)\n"
+                        "        : uiui::Color(0.95f, 0.95f, 0.97f, 1.0f);\n"
+                        "});\n\n"
+                        "auto spring = uiui::Spring::fromSettlingDuration(0.5, 0.8);\n"
+                        "double pos = 0, vel = 0;\n"
+                        "spring.update(pos, vel, 100.0, 1.0 / 60.0);"
+                    )),
+                }),
+            };
+            break;
+
+        case 6: // Icons & Wallpapers
+        default:
+            sections = {
+                docSection("Vector Symbol JSON Schema", {
+                    GalleryRow::sample(docText(
+                        "Each symbol in Resources/System.json maps to <DIR>/<name>.json. "
+                        "Important: ResourceArchive matches scale (small, medium, large) strictly "
+                        "and falls back only on weight. Use Y-up coordinates, \"operation\": \"fill\"|\"clear\", "
+                        "and camelCase \"fillRule\": \"nonZero\"|\"evenOdd\"."
+                    )),
+                    GalleryRow::sample(docCode(
+                        "{\n"
+                        "  \"name\": \"checkmark\",\n"
+                        "  \"variants\": [{\n"
+                        "    \"weight\": \"regular\", \"scale\": \"large\",\n"
+                        "    \"contentSize\": [1.22, 1.22],\n"
+                        "    \"alignmentRect\": [0, 0, 1.22, 1.22],\n"
+                        "    \"baselineOffset\": 0.16,\n"
+                        "    \"layers\": [{\n"
+                        "      \"operation\": \"fill\",\n"
+                        "      \"fillRule\": \"nonZero\",\n"
+                        "      \"path\": \"M0.1 0.5 L0.4 0.8 L0.9 0.2 Z\"\n"
+                        "    }]\n"
+                        "  }]\n"
+                        "}"
+                    )),
+                }),
+                docSection("Open Icons & Wallpapers", {
+                    GalleryRow::sample(docText(
+                        "Icons: 57 glyphs in Resources/OpenSymbols/ converted from Bootstrap Icons (MIT) "
+                        "with small, medium, and large variants.\n\n"
+                        "Wallpapers: 8 original light/dark JPEG assets in "
+                        "KitGallery/Resources/KitGallery/Wallpapers/ referenced by KitGallery.json.",
+                        true
+                    )),
+                }),
+            };
+            break;
+    }
+
+    return listPage(std::move(title), std::move(sections));
+}

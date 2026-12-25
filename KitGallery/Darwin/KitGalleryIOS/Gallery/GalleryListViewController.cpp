@@ -73,9 +73,30 @@ const std::vector<GalleryCatalogSection> &galleryCatalogSections() {
         {"Bars & Presentation", {10, 0, 12, 21}},
         {"Content & Indicators", {8, 5, 15, 16}},
         {"Layout & Containers", {6, 9, 11}},
+        {"Documentation", {22, 23, 24, 25, 26, 27, 28}},
     };
     return sections;
 }
+
+namespace {
+size_t totalCatalogItemCount() {
+    return galleryComponentCount() + galleryDocPageCount();
+}
+
+std::string_view catalogItemTitle(size_t item) {
+    if (item < galleryComponentCount()) {
+        return galleryComponentName(item);
+    }
+    return galleryDocPageTitle(item - galleryComponentCount());
+}
+
+std::shared_ptr<ViewController> makeCatalogPage(size_t item) {
+    if (item < galleryComponentCount()) {
+        return makeGalleryPage(item);
+    }
+    return makeGalleryDocPage(item - galleryComponentCount());
+}
+} // namespace
 
 std::string_view galleryComponentSymbolName(size_t component) {
     static constexpr std::array<std::string_view, 22> symbols = {
@@ -102,7 +123,13 @@ std::string_view galleryComponentSymbolName(size_t component) {
         "slider.horizontal.3",               // 20: Picker View
         "ellipsis",                          // 21: Context Menu
     };
-    return component < symbols.size() ? symbols[component] : "square.on.square";
+    if (component < symbols.size()) {
+        return symbols[component];
+    }
+    if (component >= galleryComponentCount() && component < totalCatalogItemCount()) {
+        return galleryDocPageSymbol(component - galleryComponentCount());
+    }
+    return "square.on.square";
 }
 
 size_t galleryComponentAtIndexPath(const IndexPath &indexPath) {
@@ -127,7 +154,7 @@ GalleryListViewController::GalleryListViewController()
     : CollectionViewController(makeCatalogListLayout(false)),
       cells_([this](CollectionViewListCell &cell, const IndexPath &, const size_t &component) {
           auto content = cell.defaultContentConfiguration();
-          content.text = std::string(galleryComponentName(component));
+          content.text = std::string(catalogItemTitle(component));
           content.image = Image::systemNamed(galleryComponentSymbolName(component));
           content.imageProperties.reservedLayoutSize = {26, 0};
           cell.setContentConfiguration(std::make_shared<ListContentConfiguration>(content));
@@ -185,7 +212,7 @@ void GalleryListViewController::didSelectItemAtIndexPath(
 }
 
 void GalleryListViewController::setActiveComponent(size_t component) {
-    if (component >= galleryComponentCount()) {
+    if (component >= totalCatalogItemCount()) {
         return;
     }
     activeComponent_ = component;
@@ -197,20 +224,20 @@ void GalleryListViewController::setActiveComponent(size_t component) {
 }
 
 void GalleryListViewController::showComponent(size_t component, bool animated) {
-    if (component >= galleryComponentCount()) {
+    if (component >= totalCatalogItemCount()) {
         return;
     }
     activeComponent_ = component;
     if (const auto split = splitViewController()) {
         showsChosenComponent_ = true;
-        split->showDetailViewController(makeGalleryPage(component));
+        split->showDetailViewController(makeCatalogPage(component));
         if (isViewLoaded() && sidebarAppearance_) {
             collectionView()->selectItemAtIndexPath(
                 galleryIndexPathForComponent(component), false, CollectionViewScrollPosition::None
             );
         }
     } else if (const auto navigation = navigationController()) {
-        navigation->pushViewController(makeGalleryPage(component), animated);
+        navigation->pushViewController(makeCatalogPage(component), animated);
     }
 }
 
@@ -356,7 +383,7 @@ std::shared_ptr<SplitViewController> makeGallerySplitViewController(std::optiona
     navigation->setViewControllers({list});
     auto split = std::make_shared<GallerySplitViewController>(list->autoHidesHomeIndicatorState());
     split->setViewController(navigation, SplitViewController::Column::Primary);
-    split->setViewController(makeGalleryPage(first), SplitViewController::Column::Secondary);
+    split->setViewController(makeCatalogPage(first), SplitViewController::Column::Secondary);
     split->setDelegate(list);
     if (initialComponent) {
         list->showComponent(*initialComponent, false);
